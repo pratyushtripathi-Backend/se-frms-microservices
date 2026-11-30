@@ -12,8 +12,3 @@ Create one PostgreSQL database per service. Keep databases isolated and do not c
 - se_frms_ai_db
 
 The fraud-engine-service has no database in the initial skeleton.
-
-`seed_demo_rule_cache_and_decision_policy.sql` is local/demo seed data for
-`se_frms_rule_cache_db` only - not a substitute for the real admin-managed rule/policy
-configuration. Run it when testing the full transaction pipeline in a fresh environment that
-has no rules or decision policy yet.
