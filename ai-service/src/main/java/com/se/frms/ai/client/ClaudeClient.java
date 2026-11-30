@@ -1,5 +1,6 @@
 package com.se.frms.ai.client;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.se.frms.ai.dto.ChatTurn;
 import com.se.frms.ai.exception.ClaudeCallException;
@@ -29,7 +30,7 @@ public class ClaudeClient {
     @Value("${ai.anthropic.api-key:}")
     private String apiKey;
 
-    @Value("${ai.anthropic.model:claude-sonnet-5-5}")
+    @Value("${ai.anthropic.model:claude-haiku-5-5}")
     private String model;
 
     @Value("${ai.anthropic.max-tokens:1024}")
@@ -46,14 +47,18 @@ public class ClaudeClient {
 
     /** Sends one user-turn prompt, returns the concatenated text of the response. */
     public String complete(String prompt) {
-        return send(List.of(new ClaudeMessage("user", prompt)));
+        return send(null, List.of(new ClaudeMessage("user", prompt)));
     }
 
     /**
-     * Sends a multi-turn conversation (prior history, then the latest user message), returns
-     * the concatenated text of the response. {@code history} may be null or empty.
+     * Sends a multi-turn conversation (a system prompt scoping what Claude should answer,
+     * prior history, then the latest user message), returns the concatenated text of the
+     * response. {@code history} may be null or empty. {@code systemPrompt} is sent via
+     * Anthropic's dedicated top-level {@code system} field, not as a message - that's the
+     * correct place for it and harder (not impossible) to override via crafted conversation
+     * content than an instruction sitting inside {@code messages} would be.
      */
-    public String completeConversation(List<ChatTurn> history, String latestUserMessage) {
+    public String completeConversation(String systemPrompt, List<ChatTurn> history, String latestUserMessage) {
         List<ClaudeMessage> messages = new ArrayList<>();
         if (history != null) {
             for (ChatTurn turn : history) {
@@ -61,14 +66,14 @@ public class ClaudeClient {
             }
         }
         messages.add(new ClaudeMessage("user", latestUserMessage));
-        return send(messages);
+        return send(systemPrompt, messages);
     }
 
-    private String send(List<ClaudeMessage> messages) {
+    private String send(String systemPrompt, List<ClaudeMessage> messages) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new ClaudeCallException("ai.anthropic.api-key is not configured");
         }
-        ClaudeRequest request = new ClaudeRequest(model, maxTokens, messages);
+        ClaudeRequest request = new ClaudeRequest(model, maxTokens, systemPrompt, messages);
         try {
             ClaudeResponse response = restClient.post()
                     .uri(MESSAGES_PATH)
@@ -94,14 +99,19 @@ public class ClaudeClient {
         }
     }
 
-    private record ClaudeRequest(
+    // Package-private (not private) so ClaudeRequestSerializationTest can construct and
+    // serialize these directly, without needing a live HTTP call/API key to prove the
+    // "system" field actually gets sent.
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record ClaudeRequest(
             String model,
             @JsonProperty("max_tokens") int maxTokens,
+            String system,
             List<ClaudeMessage> messages
     ) {
     }
 
-    private record ClaudeMessage(String role, String content) {
+    record ClaudeMessage(String role, String content) {
     }
 
     private record ClaudeResponse(List<ClaudeContentBlock> content) {
