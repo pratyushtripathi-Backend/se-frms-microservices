@@ -531,7 +531,10 @@ public class ScoringServiceImpl implements ScoringService {
                 scoring.getStatus(),
                 scoring.getCreatedBy(),
                 scoring.getCreatedDate(),
-                scoring.getUpdatedAt()
+                scoring.getUpdatedAt(),
+                scoring.getAiRiskScore(),
+                combinedRiskScore(scoring.getTotalRiskScore(), scoring.getAiRiskScore()),
+                scoring.getAiReasoning()
         );
     }
 
