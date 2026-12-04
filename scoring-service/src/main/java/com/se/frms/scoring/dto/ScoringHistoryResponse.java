@@ -10,6 +10,11 @@ public record ScoringHistoryResponse(
         Boolean status,
         String createdBy,
         LocalDateTime createdDate,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        // Evaluation-only AI shadow score - null until the async call completes; see
+        // AiScoringAsyncService. Never used for ALLOW/REVIEW/BLOCK.
+        Double aiRiskScore,
+        Integer combinedRiskScore,
+        String aiReasoning
 ) {
 }
